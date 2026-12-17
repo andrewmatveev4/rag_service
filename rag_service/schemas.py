@@ -21,3 +21,7 @@ class Chunk(BaseModel):
     @property
     def words(self) -> int:
         return len(self.text.split())
+
+
+class RetrievedChunk(Chunk):
+    distance: float
