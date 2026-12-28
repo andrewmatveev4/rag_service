@@ -7,6 +7,8 @@ from rag_service.retriever import retrieve
 
 MODEL = "gpt-4.1-mini"
 NO_DATA = "В найденных материалах недостаточно данных для ответа."
+DEFAULT_TOP_K = 2
+MAX_DISTANCE = 0.60
 
 
 class Evidence(BaseModel):
@@ -61,6 +63,19 @@ def check_answer(draft: Answer, chunks: list[RetrievedChunk]) -> Answer:
     return Answer(answer=draft.answer, evidence=verified)
 
 
+def filter_relevant_chunks(
+    chunks: list[RetrievedChunk],
+    max_distance: float = MAX_DISTANCE,
+) -> list[RetrievedChunk]:
+    relevant = []
+
+    for chunk in chunks:
+        if chunk.distance <= max_distance:
+            relevant.append(chunk)
+
+    return relevant
+
+
 def generate_answer(
     query: str,
     chunks: list[RetrievedChunk],
@@ -94,13 +109,14 @@ def generate_answer(
 
 def ask(
     query: str,
-    top_k: int = 3,
+    top_k: int = DEFAULT_TOP_K,
     *,
     client=None,
 ) -> Answer:
     query = query.strip()
     chunks = retrieve(query, top_k=top_k)
-    return generate_answer(query, chunks, client=client)
+    relevant = filter_relevant_chunks(chunks)
+    return generate_answer(query, relevant, client=client)
 
 
 def without_retrieval(query: str, *, client=None) -> str:
